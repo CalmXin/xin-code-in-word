@@ -1,0 +1,231 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Code in Word - 优雅地往 Word 中插入高亮代码 - Yiove</title>
+    <meta name="keywords" content="CodeInWord,代码高亮,word,微软word高亮代码,word中美化代码">
+    <meta name="description" content="在线生成可以在 Word 中高亮的代码，支持各类主流语言，代码美化，代码高亮。">
+
+    <!-- 引入 Bootstrap 5 CDN（替代旧版 bootstrap.min.js + 自定义样式） -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link type="text/css" rel="stylesheet" href="SyntaxHighlighter/SyntaxHighlighter.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, 'Microsoft YaHei', sans-serif;
+            padding-top: 70px;
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            color: #fff !important;
+        }
+
+        .navbar {
+            background: linear-gradient(90deg, #1e3c72, #2a5298);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .editor-container, .preview-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            height: calc(100vh - 160px); /* 调整：减少顶部 navbar + margin */
+            display: flex;
+            flex-direction: column;
+        }
+
+        textarea#srccode {
+            border: none;
+            resize: none;
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 14px;
+            padding: 15px 15px 15px 35px;
+            line-height: 1.5;
+            background-color: #fafafa;
+            /* 👇 关键修复：让 textarea 占满父容器 */
+            flex: 1;
+            min-height: 0; /* 防止 flex 子项最小高度干扰 */
+        }
+
+        #right-box {
+            flex: 1;
+            padding: 15px 25px;
+            overflow-y: auto;
+            background-color: #fdfdfd;
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-line;
+            word-wrap: break-word;
+            min-height: 0; /* 同样重要 */
+        }
+
+        .control-label {
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(to right, #1e3c72, #2a5298);
+            border: none;
+            padding: 6px 20px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(42, 82, 152, 0.3);
+        }
+
+        footer {
+            margin-top: 30px;
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .col-md-5, .col-md-7 {
+                width: 100% !important;
+                padding: 0 !important;
+            }
+
+            main.row-fluid {
+                flex-direction: column;
+                height: auto !important;
+            }
+
+            .editor-container, .preview-container {
+                height: auto;
+                min-height: 300px;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+    <div class="container">
+        <a class="navbar-brand" href="/">CodeInWord - Yiove</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="https://www.yiove.com/?from=codeinword.yiove.com" target="_blank">Yiove
+                        官网</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <main class="row g-3">
+        <!-- 左侧：输入区 -->
+        <div class="col-md-5">
+            <div class="editor-container">
+                <textarea id="srccode" class="form-control"
+                          placeholder="在此输入源代码，选择语言后点击「高亮」按钮，右侧结果可直接复制粘贴到 Word 中。"></textarea>
+            </div>
+        </div>
+
+        <!-- 右侧：控制 + 预览 -->
+        <div class="col-md-7">
+            <div class="d-flex align-items-center mb-3">
+                <label for="languageSelected" class="form-label me-2 mb-0 control-label">选择语言：</label>
+                <select id="languageSelected" class="form-select w-auto">
+                    <option value="c++">C / C++</option>
+                    <option value="c#">C#</option>
+                    <option value="css">CSS</option>
+                    <option value="delphi">Delphi / Pascal</option>
+                    <option value="xml">XML / HTML</option>
+                    <option value="java">Java</option>
+                    <option value="javascript">JavaScript</option>
+                    <option value="php">PHP</option>
+                    <option value="python">Python</option>
+                    <option value="ruby">Ruby</option>
+                    <option value="sql">SQL</option>
+                    <option value="vb">VB</option>
+                </select>
+                <button id="startExecute" class="btn btn-primary ms-3" onclick="formatcode()">高亮</button>
+            </div>
+
+            <div class="preview-container">
+                <div id="right-box" class="common-font-size"></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer class="text-center py-3">
+    <div>
+        © 2020–2026 <a href="https://www.yiove.com" target="_blank">Yiove.com</a> | 一个充满无限可能的地方
+    </div>
+</footer>
+
+<!-- JS 依赖 -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script type="text/javascript" src="csslessjs/jquery.min.js"></script>
+<script type="text/javascript" src="csslessjs/clipboard.min.js"></script>
+
+<!-- SyntaxHighlighter -->
+<script src="SyntaxHighlighter/shCore.js"></script>
+<script src="SyntaxHighlighter/shBrushCpp.js"></script>
+<script src="SyntaxHighlighter/shBrushCSharp.js"></script>
+<script src="SyntaxHighlighter/shBrushCss.js"></script>
+<script src="SyntaxHighlighter/shBrushDelphi.js"></script>
+<script src="SyntaxHighlighter/shBrushJava.js"></script>
+<script src="SyntaxHighlighter/shBrushJScript.js"></script>
+<script src="SyntaxHighlighter/shBrushPhp.js"></script>
+<script src="SyntaxHighlighter/shBrushPython.js"></script>
+<script src="SyntaxHighlighter/shBrushRuby.js"></script>
+<script src="SyntaxHighlighter/shBrushSql.js"></script>
+<script src="SyntaxHighlighter/shBrushVb.js"></script>
+<script src="SyntaxHighlighter/shBrushXml.js"></script>
+
+<script>
+    // 初始化默认内容
+    function formatcode() {
+        const src = $("#srccode").val();
+        const lang = $("#languageSelected").val();
+        const divA = document.getElementById("right-box");
+
+        // 清空并插入临时 textarea 供 SyntaxHighlighter 处理
+        divA.innerHTML = `<textarea name="code" class="${lang}" style="display:none;">${src}</textarea>`;
+
+        // 执行高亮
+        dp.SyntaxHighlighter.HighlightAll('code', true, false);
+
+        // 替换为高亮后的 HTML（移除 textarea）
+        setTimeout(() => {
+            const highlighted = divA.querySelector('.dp-highlighter');
+            if (highlighted) {
+                divA.innerHTML = '';
+                divA.appendChild(highlighted);
+            } else {
+                divA.innerHTML = '<p class="text-muted">未检测到有效代码或语言不支持。</p>';
+            }
+        }, 10);
+    }
+
+    // 页面加载时初始化一次（可选）
+    $(function () {
+        // 可留空，或设置示例代码
+    });
+</script>
+
+<!-- Cloudflare Beacon -->
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015"
+        integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ=="
+        data-cf-beacon='{"version":"2024.11.0","token":"d8fa15df55384d8e9f46cd177e450760"}' crossorigin="anonymous">
+</script>
+</body>
+
+</html>
